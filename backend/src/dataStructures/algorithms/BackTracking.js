@@ -1,10 +1,14 @@
 
 class BackTracking
 {
-    constructor(graph, totalSlots)
+    constructor(graph, totalSlots, isSlotAllowed)
     {
         this.graph = graph;
         this.totalSlots = totalSlots;
+
+        // This optional function allows the scheduler to apply constraints
+        // such as a teacher's existing timetable.
+        this.isSlotAllowed = isSlotAllowed;
 
         this.vertices = graph.vertices;
         this.adjacencyList = graph.adjacencyList;
@@ -14,6 +18,12 @@ class BackTracking
 
     isSafe(vertexIndex, slot)
     {
+        if (this.isSlotAllowed !== undefined &&
+            !this.isSlotAllowed(this.vertices[vertexIndex], slot))
+        {
+            return false;
+        }
+
         let neighbors = this.adjacencyList[vertexIndex];
 
         for (let i = 0; i < neighbors.length; i++)
