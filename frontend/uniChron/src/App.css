@@ -1,0 +1,329 @@
+:root {
+  --ink: #09233a;
+  --muted-ink: #547086;
+  --line: rgba(102, 164, 201, 0.28);
+  --line-strong: rgba(62, 145, 193, 0.52);
+  --paper: rgba(247, 252, 255, 0.76);
+  --paper-solid: #f7fcff;
+  --cyan: #087ea4;
+  --cyan-dark: #075b79;
+  --cyan-soft: #d9f4fb;
+  --warning: #a85520;
+}
+
+.app-shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 32px 24px 72px;
+}
+
+.hero {
+  align-items: center;
+  display: flex;
+  height: 76px;
+}
+
+.hero h1 {
+  color: var(--ink);
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -0.075em;
+  line-height: 1;
+  margin: 0;
+}
+
+.status {
+  background: rgba(219, 246, 252, 0.56);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--cyan);
+  color: #24546d;
+  font-size: 0.88rem;
+  margin: 0;
+  padding: 10px 13px;
+}
+
+.main-nav {
+  border-bottom: 1px solid var(--line-strong);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 22px 0 0;
+}
+
+button {
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--muted-ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  padding: 0.68rem 0.9rem;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+button:hover {
+  background: rgba(217, 244, 251, 0.74);
+  color: var(--cyan-dark);
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid rgba(8, 126, 164, 0.25);
+  outline-offset: 2px;
+}
+
+.main-nav button {
+  border-radius: 5px 5px 0 0;
+  margin-bottom: -1px;
+}
+
+.main-nav button.active {
+  background: var(--paper-solid);
+  border-color: var(--line-strong);
+  border-bottom-color: var(--paper-solid);
+  color: var(--cyan-dark);
+}
+
+.controls,
+.timetable-card,
+.validation-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 40px rgba(11, 55, 81, 0.07);
+  margin-top: 20px;
+  padding: 22px;
+}
+
+.controls,
+.timetable-card,
+.validation-card,
+.course-form {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.controls {
+  align-items: end;
+  display: flex;
+  gap: 26px;
+  justify-content: space-between;
+}
+
+.controls label,
+.create-card form > label,
+.derived-controls label,
+.course-fields label,
+.distribution label {
+  color: var(--ink);
+  display: grid;
+  font-size: 0.78rem;
+  font-weight: 800;
+  gap: 7px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.controls label { min-width: 190px; }
+
+select,
+input {
+  appearance: none;
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.94rem;
+  letter-spacing: normal;
+  min-height: 40px;
+  padding: 9px 11px;
+  text-transform: none;
+}
+
+select {
+  background-image: linear-gradient(45deg, transparent 50%, var(--cyan) 50%), linear-gradient(135deg, var(--cyan) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 17px, calc(100% - 10px) 17px;
+  background-repeat: no-repeat;
+  background-size: 5px 5px, 5px 5px;
+  padding-right: 32px;
+}
+
+select option { background: #effaff; color: var(--ink); }
+
+.day-buttons,
+.form-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.day {
+  border-color: var(--line);
+  color: var(--muted-ink);
+  padding: 0.55rem 0.75rem;
+}
+
+.day.active {
+  background: var(--cyan);
+  border-color: var(--cyan);
+  color: #fff;
+}
+
+.card-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.eyebrow {
+  color: var(--cyan);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  margin: 0 0 5px;
+  text-transform: uppercase;
+}
+
+.card-heading h2 {
+  color: var(--ink);
+  font-size: 1.25rem;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+
+.card-heading > span {
+  background: var(--cyan-soft);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--cyan-dark);
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 6px 10px;
+}
+
+.card-actions {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.card-actions > span {
+  background: var(--cyan-soft);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--cyan-dark);
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 6px 10px;
+}
+
+.delete-button {
+  align-items: center;
+  border-color: rgba(179, 76, 65, 0.38);
+  color: #a5443a;
+  display: inline-flex;
+  height: 31px;
+  justify-content: center;
+  padding: 0;
+  width: 31px;
+}
+
+.delete-button:hover {
+  background: rgba(255, 232, 228, 0.8);
+  border-color: #a5443a;
+  color: #84362e;
+}
+
+.delete-button svg {
+  fill: none;
+  height: 17px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+  width: 17px;
+}
+
+.timeline { display: grid; gap: 8px; }
+
+.slot {
+  align-items: center;
+  border: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 145px 1fr;
+  min-height: 62px;
+  padding: 9px 12px;
+}
+
+.slot time,
+.weekly-timetable .time-column {
+  color: var(--muted-ink);
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.slot > p,
+.free-slot { color: #86a0b0; font-size: 0.85rem; margin: 0; }
+
+.meeting {
+  border-left: 3px solid var(--cyan);
+  display: grid;
+  gap: 2px;
+  padding: 3px 0 3px 10px;
+}
+
+.meeting strong { color: var(--ink); font-size: 0.92rem; }
+.meeting span,
+.meeting small { color: var(--muted-ink); font-size: 0.8rem; }
+
+.weekly-timetable { overflow-x: auto; width: 100%; }
+.weekly-timetable table { border-collapse: collapse; min-width: 850px; width: 100%; }
+.weekly-timetable th,
+.weekly-timetable td { border: 1px solid var(--line); padding: 12px; text-align: left; vertical-align: top; }
+.weekly-timetable th { background: rgba(217, 244, 251, 0.44); color: var(--ink); font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.weekly-timetable .free-slot { text-align: center; }
+
+.course-form {
+  background: rgba(230, 247, 252, 0.36);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  margin: 18px 0;
+  padding: 16px;
+}
+
+.course-form legend { color: var(--cyan-dark); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.08em; padding: 0 6px; text-transform: uppercase; }
+.course-fields,
+.distribution { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }
+.distribution { align-items: end; border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; }
+.distribution > span { align-self: center; color: var(--muted-ink); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
+.form-actions { margin-top: 20px; }
+.form-actions button:last-child { background: var(--cyan); color: #fff; }
+button.secondary { border-color: var(--line-strong); color: var(--cyan-dark); }
+
+.derived-controls { margin: 14px 0 20px; max-width: 340px; }
+.derived-list,
+.conflict-list { display: grid; gap: 8px; }
+.derived-list article { background: rgba(255, 255, 255, 0.38); border: 1px solid var(--line); border-left: 3px solid var(--cyan); display: grid; gap: 3px; padding: 11px; }
+.derived-list article strong { color: var(--ink); font-size: 0.86rem; }
+.derived-list article span { color: var(--muted-ink); font-size: 0.82rem; }
+
+.note { background: rgba(255, 241, 219, 0.64); border-left: 3px solid #d98b36; color: var(--warning); margin: 0 0 12px; padding: 10px 12px; }
+.conflict-list article { background: rgba(255, 247, 234, 0.62); border-left: 3px solid #d98b36; padding: 10px 12px; }
+.conflict-list strong { color: var(--warning); }
+.conflict-list p { color: var(--ink); font-size: 0.9rem; margin: 4px 0; }
+.conflict-list span,
+.empty { color: var(--muted-ink); font-size: 0.84rem; }
+
+@media (max-width: 700px) {
+  .app-shell { padding: 20px 14px 48px; }
+  .hero { height: 56px; }
+  .controls { align-items: stretch; flex-direction: column; }
+  .slot { grid-template-columns: 1fr; }
+  .slot time { margin-bottom: 4px; }
+  .controls,
+  .timetable-card,
+  .validation-card { padding: 16px; }
+}
