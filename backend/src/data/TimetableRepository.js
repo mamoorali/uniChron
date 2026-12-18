@@ -2,18 +2,17 @@ import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 import { timeSlots, sourceTimetables } from "./sourceTimetables.js";
 
-class TimetableRepository
-{
-    constructor(databasePath = path.join(process.cwd(), "src", "data", "unichron.sqlite"))
-    {
-        this.database = new DatabaseSync(databasePath);
-        this.createSchema();
-        this.seedReferenceData();
-    }
+class TimetableRepository {
+  constructor(
+    databasePath = path.join(process.cwd(), "src", "data", "unichron.sqlite"),
+  ) {
+    this.database = new DatabaseSync(databasePath);
+    this.createSchema();
+    this.seedReferenceData();
+  }
 
-    createSchema()
-    {
-        this.database.exec(`
+  createSchema() {
+    this.database.exec(`
             CREATE TABLE IF NOT EXISTS timetables (
                 section TEXT PRIMARY KEY,
                 courses_json TEXT NOT NULL DEFAULT '[]',
@@ -47,321 +46,316 @@ class TimetableRepository
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
         `);
+  }
+
+  seedReferenceData() {
+    let row = this.database
+      .prepare("SELECT COUNT(*) AS total FROM timetables")
+      .get();
+
+    if (row.total !== 0) {
+      return;
     }
 
-    seedReferenceData()
-    {
-        let row = this.database.prepare("SELECT COUNT(*) AS total FROM timetables").get();
+    for (let i = 0; i < sourceTimetables.length; i++) {
+      this.saveTimetable(sourceTimetables[i], false);
+    }
+  }
 
-        if (row.total !== 0)
-        {
-            return;
-        }
+  mapRowsToTimetables(rows) {
+    let grouped = new Map();
 
-        for (let i = 0; i < sourceTimetables.length; i++)
-        {
-            this.saveTimetable(sourceTimetables[i], false);
-        }
+    for (let i = 0; i < rows.length; i++) {
+      let row = rows[i];
+
+      if (!grouped.has(row.section)) {
+        grouped.set(row.section, {
+          section: row.section,
+          courses: JSON.parse(row.courses_json),
+          meetings: [],
+        });
+      }
+
+      if (row.meeting_id !== null) {
+        grouped.get(row.section).meetings.push({
+          id: row.meeting_id,
+          course: row.course,
+          teacher: row.teacher,
+          room: row.room,
+          day: row.day,
+          startTime: row.start_time,
+          endTime: row.end_time,
+        });
+      }
     }
 
-    mapRowsToTimetables(rows)
-    {
-        let grouped = new Map();
+    return Array.from(grouped.values());
+  }
 
-        for (let i = 0; i < rows.length; i++)
-        {
-            let row = rows[i];
-
-            if (!grouped.has(row.section))
-            {
-                grouped.set(row.section, {
-                    section: row.section,
-                    courses: JSON.parse(row.courses_json),
-                    meetings: []
-                });
-            }
-
-            if (row.meeting_id !== null)
-            {
-                grouped.get(row.section).meetings.push({
-                    id: row.meeting_id,
-                    course: row.course,
-                    teacher: row.teacher,
-                    room: row.room,
-                    day: row.day,
-                    startTime: row.start_time,
-                    endTime: row.end_time
-                });
-            }
-        }
-
-        return Array.from(grouped.values());
-    }
-
-    getAllTimetables()
-    {
-        let rows = this.database.prepare(`
+  getAllTimetables() {
+    let rows = this.database
+      .prepare(
+        `
             SELECT timetables.section, timetables.courses_json,
                 meetings.id AS meeting_id, meetings.course, meetings.teacher,
                 meetings.room, meetings.day, meetings.start_time, meetings.end_time
             FROM timetables
             LEFT JOIN meetings ON meetings.section = timetables.section
             ORDER BY timetables.section, meetings.day, meetings.start_time
-        `).all();
+        `,
+      )
+      .all();
 
-        return this.mapRowsToTimetables(rows);
+    return this.mapRowsToTimetables(rows);
+  }
+
+  getTimetable(section) {
+    let timetables = this.getAllTimetables();
+
+    for (let i = 0; i < timetables.length; i++) {
+      if (timetables[i].section === section) {
+        return timetables[i];
+      }
     }
 
-    getTimetable(section)
-    {
-        let timetables = this.getAllTimetables();
+    return null;
+  }
 
-        for (let i = 0; i < timetables.length; i++)
-        {
-            if (timetables[i].section === section)
-            {
-                return timetables[i];
-            }
-        }
-
-        return null;
-    }
-
-    storeSnapshot(table, section, timetable)
-    {
-        this.database.prepare(`
+  storeSnapshot(table, section, timetable) {
+    this.database
+      .prepare(
+        `
             INSERT INTO ${table}(section, snapshot_json) VALUES (?, ?)
-        `).run(section, timetable === null ? null : JSON.stringify(timetable));
-    }
+        `,
+      )
+      .run(section, timetable === null ? null : JSON.stringify(timetable));
+  }
 
-    saveTimetable(timetable, recordHistory = true)
-    {
-        this.database.exec("BEGIN");
+  saveTimetable(timetable, recordHistory = true) {
+    this.database.exec("BEGIN");
 
-        try
-        {
-            if (recordHistory)
-            {
-                this.storeSnapshot(
-                    "timetable_history",
-                    timetable.section,
-                    this.getTimetable(timetable.section)
-                );
-                this.database.prepare("DELETE FROM timetable_redo WHERE section = ?")
-                    .run(timetable.section);
-            }
+    try {
+      if (recordHistory) {
+        this.storeSnapshot(
+          "timetable_history",
+          timetable.section,
+          this.getTimetable(timetable.section),
+        );
+        this.database
+          .prepare("DELETE FROM timetable_redo WHERE section = ?")
+          .run(timetable.section);
+      }
 
-            this.database.prepare(`
+      this.database
+        .prepare(
+          `
                 INSERT INTO timetables(section, courses_json, updated_at)
                 VALUES (?, ?, CURRENT_TIMESTAMP)
                 ON CONFLICT(section) DO UPDATE SET
                     courses_json = excluded.courses_json,
                     updated_at = CURRENT_TIMESTAMP
-            `).run(timetable.section, JSON.stringify(timetable.courses || []));
+            `,
+        )
+        .run(timetable.section, JSON.stringify(timetable.courses || []));
 
-            this.database.prepare("DELETE FROM meetings WHERE section = ?")
-                .run(timetable.section);
+      this.database
+        .prepare("DELETE FROM meetings WHERE section = ?")
+        .run(timetable.section);
 
-            let insertMeeting = this.database.prepare(`
+      let insertMeeting = this.database.prepare(`
                 INSERT INTO meetings(section, course, teacher, room, day, start_time, end_time)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
             `);
 
-            for (let i = 0; i < timetable.meetings.length; i++)
-            {
-                let meeting = timetable.meetings[i];
-                insertMeeting.run(
-                    timetable.section,
-                    meeting.course,
-                    meeting.teacher,
-                    meeting.room,
-                    meeting.day,
-                    meeting.startTime,
-                    meeting.endTime
-                );
-            }
+      for (let i = 0; i < timetable.meetings.length; i++) {
+        let meeting = timetable.meetings[i];
+        insertMeeting.run(
+          timetable.section,
+          meeting.course,
+          meeting.teacher,
+          meeting.room,
+          meeting.day,
+          meeting.startTime,
+          meeting.endTime,
+        );
+      }
 
-            this.database.exec("COMMIT");
-        }
-        catch (error)
-        {
-            this.database.exec("ROLLBACK");
-            throw error;
-        }
-
-        return this.getTimetable(timetable.section);
+      this.database.exec("COMMIT");
+    } catch (error) {
+      this.database.exec("ROLLBACK");
+      throw error;
     }
 
-    deleteTimetable(section, recordHistory = true)
-    {
-        let timetable = this.getTimetable(section);
+    return this.getTimetable(timetable.section);
+  }
 
-        if (timetable === null)
-        {
-            return false;
-        }
+  deleteTimetable(section, recordHistory = true) {
+    let timetable = this.getTimetable(section);
 
-        this.database.exec("BEGIN");
-
-        try
-        {
-            if (recordHistory)
-            {
-                this.storeSnapshot("timetable_history", section, timetable);
-                this.database.prepare("DELETE FROM timetable_redo WHERE section = ?")
-                    .run(section);
-            }
-
-            this.database.prepare("DELETE FROM meetings WHERE section = ?").run(section);
-            this.database.prepare("DELETE FROM timetables WHERE section = ?").run(section);
-            this.database.exec("COMMIT");
-        }
-        catch (error)
-        {
-            this.database.exec("ROLLBACK");
-            throw error;
-        }
-
-        return true;
+    if (timetable === null) {
+      return false;
     }
 
-    getLatestSnapshot(table, section)
-    {
-        return this.database.prepare(`
+    this.database.exec("BEGIN");
+
+    try {
+      if (recordHistory) {
+        this.storeSnapshot("timetable_history", section, timetable);
+        this.database
+          .prepare("DELETE FROM timetable_redo WHERE section = ?")
+          .run(section);
+      }
+
+      this.database
+        .prepare("DELETE FROM meetings WHERE section = ?")
+        .run(section);
+      this.database
+        .prepare("DELETE FROM timetables WHERE section = ?")
+        .run(section);
+      this.database.exec("COMMIT");
+    } catch (error) {
+      this.database.exec("ROLLBACK");
+      throw error;
+    }
+
+    return true;
+  }
+
+  getLatestSnapshot(table, section) {
+    return this.database
+      .prepare(
+        `
             SELECT id, snapshot_json FROM ${table}
             WHERE section = ? ORDER BY id DESC LIMIT 1
-        `).get(section);
+        `,
+      )
+      .get(section);
+  }
+
+  restoreSnapshot(snapshot, section) {
+    if (snapshot === null) {
+      this.deleteTimetable(section, false);
+      return null;
     }
 
-    restoreSnapshot(snapshot, section)
-    {
-        if (snapshot === null)
-        {
-            this.deleteTimetable(section, false);
-            return null;
-        }
+    return this.saveTimetable(snapshot, false);
+  }
 
-        return this.saveTimetable(snapshot, false);
+  undo(section) {
+    let history = this.getLatestSnapshot("timetable_history", section);
+
+    if (history === undefined) {
+      return { success: false, message: "Nothing to undo for this section." };
     }
 
-    undo(section)
-    {
-        let history = this.getLatestSnapshot("timetable_history", section);
+    let current = this.getTimetable(section);
+    let snapshot =
+      history.snapshot_json === null ? null : JSON.parse(history.snapshot_json);
+    this.database.exec("BEGIN");
 
-        if (history === undefined)
-        {
-            return { success: false, message: "Nothing to undo for this section." };
-        }
-
-        let current = this.getTimetable(section);
-        let snapshot = history.snapshot_json === null ? null : JSON.parse(history.snapshot_json);
-        this.database.exec("BEGIN");
-
-        try
-        {
-            this.storeSnapshot("timetable_redo", section, current);
-            this.database.prepare("DELETE FROM timetable_history WHERE id = ?").run(history.id);
-            this.database.exec("COMMIT");
-        }
-        catch (error)
-        {
-            this.database.exec("ROLLBACK");
-            throw error;
-        }
-
-        return { success: true, timetable: this.restoreSnapshot(snapshot, section) };
+    try {
+      this.storeSnapshot("timetable_redo", section, current);
+      this.database
+        .prepare("DELETE FROM timetable_history WHERE id = ?")
+        .run(history.id);
+      this.database.exec("COMMIT");
+    } catch (error) {
+      this.database.exec("ROLLBACK");
+      throw error;
     }
 
-    redo(section)
-    {
-        let redo = this.getLatestSnapshot("timetable_redo", section);
+    return {
+      success: true,
+      timetable: this.restoreSnapshot(snapshot, section),
+    };
+  }
 
-        if (redo === undefined)
-        {
-            return { success: false, message: "Nothing to redo for this section." };
-        }
+  redo(section) {
+    let redo = this.getLatestSnapshot("timetable_redo", section);
 
-        let current = this.getTimetable(section);
-        let snapshot = redo.snapshot_json === null ? null : JSON.parse(redo.snapshot_json);
-        this.database.exec("BEGIN");
-
-        try
-        {
-            this.storeSnapshot("timetable_history", section, current);
-            this.database.prepare("DELETE FROM timetable_redo WHERE id = ?").run(redo.id);
-            this.database.exec("COMMIT");
-        }
-        catch (error)
-        {
-            this.database.exec("ROLLBACK");
-            throw error;
-        }
-
-        return { success: true, timetable: this.restoreSnapshot(snapshot, section) };
+    if (redo === undefined) {
+      return { success: false, message: "Nothing to redo for this section." };
     }
 
-    getTeacherTimetable(teacher)
-    {
-        let timetables = this.getAllTimetables();
-        let meetings = [];
+    let current = this.getTimetable(section);
+    let snapshot =
+      redo.snapshot_json === null ? null : JSON.parse(redo.snapshot_json);
+    this.database.exec("BEGIN");
 
-        for (let i = 0; i < timetables.length; i++)
-        {
-            for (let j = 0; j < timetables[i].meetings.length; j++)
-            {
-                let meeting = timetables[i].meetings[j];
-
-                if (meeting.teacher.toLowerCase() === teacher.toLowerCase())
-                {
-                    meetings.push({ ...meeting, section: timetables[i].section });
-                }
-            }
-        }
-
-        return meetings;
+    try {
+      this.storeSnapshot("timetable_history", section, current);
+      this.database
+        .prepare("DELETE FROM timetable_redo WHERE id = ?")
+        .run(redo.id);
+      this.database.exec("COMMIT");
+    } catch (error) {
+      this.database.exec("ROLLBACK");
+      throw error;
     }
 
-    getRoomTimetable(room)
-    {
-        let timetables = this.getAllTimetables();
-        let meetings = [];
+    return {
+      success: true,
+      timetable: this.restoreSnapshot(snapshot, section),
+    };
+  }
 
-        for (let i = 0; i < timetables.length; i++)
-        {
-            for (let j = 0; j < timetables[i].meetings.length; j++)
-            {
-                let meeting = timetables[i].meetings[j];
+  getTeacherTimetable(teacher) {
+    let timetables = this.getAllTimetables();
+    let meetings = [];
 
-                if (meeting.room.toLowerCase() === room.toLowerCase())
-                {
-                    meetings.push({ ...meeting, section: timetables[i].section });
-                }
-            }
+    for (let i = 0; i < timetables.length; i++) {
+      for (let j = 0; j < timetables[i].meetings.length; j++) {
+        let meeting = timetables[i].meetings[j];
+
+        if (meeting.teacher.toLowerCase() === teacher.toLowerCase()) {
+          meetings.push({ ...meeting, section: timetables[i].section });
         }
-
-        return meetings;
+      }
     }
 
-    getLookupValues(field)
-    {
-        let allowedFields = ["teacher", "room"];
+    return meetings;
+  }
 
-        if (allowedFields.indexOf(field) === -1)
-        {
-            return [];
+  getRoomTimetable(room) {
+    let timetables = this.getAllTimetables();
+    let meetings = [];
+
+    for (let i = 0; i < timetables.length; i++) {
+      for (let j = 0; j < timetables[i].meetings.length; j++) {
+        let meeting = timetables[i].meetings[j];
+
+        if (meeting.room.toLowerCase() === room.toLowerCase()) {
+          meetings.push({ ...meeting, section: timetables[i].section });
         }
+      }
+    }
 
-        let rows = this.database.prepare(`
+    return meetings;
+  }
+
+  getLookupValues(field) {
+    let allowedFields = ["teacher", "room"];
+
+    if (allowedFields.indexOf(field) === -1) {
+      return [];
+    }
+
+    let rows = this.database
+      .prepare(
+        `
             SELECT DISTINCT ${field} AS value FROM meetings ORDER BY ${field}
-        `).all();
+        `,
+      )
+      .all();
 
-        return rows.map(function(row) { return row.value; });
-    }
+    return rows.map(function (row) {
+      return row.value;
+    });
+  }
 
-    getTimeSlots()
-    {
-        return timeSlots;
-    }
+  getTimeSlots() {
+    return timeSlots;
+  }
 }
 
 export default TimetableRepository;

@@ -1,124 +1,104 @@
-
-class TrieNode
-{
-    constructor()
-    {
-        this.children = {};
-        this.isEnd = false;
-    }
+class TrieNode {
+  constructor() {
+    this.children = {};
+    this.isEnd = false;
+  }
 }
 
-class Trie
-{
-    constructor()
-    {
-        this.root = new TrieNode();
+class Trie {
+  constructor() {
+    this.root = new TrieNode();
+  }
+
+  insert(word) {
+    word = word.toLowerCase();
+
+    let current = this.root;
+
+    for (let i = 0; i < word.length; i++) {
+      let character = word[i];
+
+      if (!current.children[character]) {
+        current.children[character] = new TrieNode();
+      }
+
+      current = current.children[character];
     }
 
-    insert(word)
-    {
-        word = word.toLowerCase();
+    current.isEnd = true;
+  }
 
-        let current = this.root;
+  search(word) {
+    word = word.toLowerCase();
 
-        for (let i = 0; i < word.length; i++)
-        {
-            let character = word[i];
+    let current = this.root;
 
-            if (!current.children[character])
-            {
-                current.children[character] = new TrieNode();
-            }
+    for (let i = 0; i < word.length; i++) {
+      let character = word[i];
 
-            current = current.children[character];
-        }
+      if (!current.children[character]) {
+        return false;
+      }
 
-        current.isEnd = true;
+      current = current.children[character];
     }
 
-    search(word)
-    {
-        word = word.toLowerCase();
+    return current.isEnd;
+  }
 
-        let current = this.root;
+  startsWith(prefix) {
+    prefix = prefix.toLowerCase();
 
-        for (let i = 0; i < word.length; i++)
-        {
-            let character = word[i];
+    let current = this.root;
 
-            if (!current.children[character])
-            {
-                return false;
-            }
+    for (let i = 0; i < prefix.length; i++) {
+      let character = prefix[i];
 
-            current = current.children[character];
-        }
+      if (!current.children[character]) {
+        return false;
+      }
 
-        return current.isEnd;
+      current = current.children[character];
     }
 
-    startsWith(prefix)
-    {
-        prefix = prefix.toLowerCase();
+    return true;
+  }
 
-        let current = this.root;
+  getSuggestions(prefix) {
+    prefix = prefix.toLowerCase();
 
-        for (let i = 0; i < prefix.length; i++)
-        {
-            let character = prefix[i];
+    let current = this.root;
 
-            if (!current.children[character])
-            {
-                return false;
-            }
+    for (let i = 0; i < prefix.length; i++) {
+      let character = prefix[i];
 
-            current = current.children[character];
-        }
+      if (!current.children[character]) {
+        return [];
+      }
 
-        return true;
+      current = current.children[character];
     }
 
-    getSuggestions(prefix)
-    {
-        prefix = prefix.toLowerCase();
+    let suggestions = [];
 
-        let current = this.root;
+    this.collectWords(current, prefix, suggestions);
 
-        for (let i = 0; i < prefix.length; i++)
-        {
-            let character = prefix[i];
+    return suggestions;
+  }
 
-            if (!current.children[character])
-            {
-                return [];
-            }
-
-            current = current.children[character];
-        }
-
-        let suggestions = [];
-
-        this.collectWords(current, prefix, suggestions);
-
-        return suggestions;
+  collectWords(node, word, suggestions) {
+    if (node.isEnd) {
+      suggestions.push(word);
     }
 
-    collectWords(node, word, suggestions)
-    {
-        if (node.isEnd)
-        {
-            suggestions.push(word);
-        }
-
-        for (let character in node.children)
-        {
-            this.collectWords(
-                node.children[character],
-                word + character,
-                suggestions
-            );
-        }
+    for (let character in node.children) {
+      this.collectWords(
+        node.children[character],
+        word + character,
+        suggestions,
+      );
     }
+  }
 }
 
 export default Trie;

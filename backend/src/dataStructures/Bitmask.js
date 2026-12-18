@@ -1,90 +1,72 @@
+class Bitmask {
+  constructor(totalSlots) {
+    this.totalSlots = totalSlots;
+    this.mask = 0n;
+  }
 
-class Bitmask
-{
-    constructor(totalSlots)
-    {
-        this.totalSlots = totalSlots;
-        this.mask = 0n;
+  isValidSlot(slot) {
+    return slot >= 0 && slot < this.totalSlots;
+  }
+
+  occupySlot(slot) {
+    if (!this.isValidSlot(slot)) {
+      return false;
     }
 
-    isValidSlot(slot)
-    {
-        return slot >= 0 && slot < this.totalSlots;
+    let bit = 1n << BigInt(slot);
+
+    this.mask = this.mask | bit;
+
+    return true;
+  }
+
+  freeSlot(slot) {
+    if (!this.isValidSlot(slot)) {
+      return false;
     }
 
-    occupySlot(slot)
-    {
-        if (!this.isValidSlot(slot))
-        {
-            return false;
-        }
+    let bit = 1n << BigInt(slot);
 
-        let bit = 1n << BigInt(slot);
+    this.mask = this.mask & ~bit;
 
-        this.mask = this.mask | bit;
+    return true;
+  }
 
-        return true;
+  isOccupied(slot) {
+    if (!this.isValidSlot(slot)) {
+      return false;
     }
 
-    freeSlot(slot)
-    {
-        if (!this.isValidSlot(slot))
-        {
-            return false;
-        }
+    let bit = 1n << BigInt(slot);
 
-        let bit = 1n << BigInt(slot);
+    return (this.mask & bit) !== 0n;
+  }
 
-        this.mask = this.mask & ~bit;
-
-        return true;
+  isFree(slot) {
+    if (!this.isValidSlot(slot)) {
+      return false;
     }
 
-    isOccupied(slot)
-    {
-        if (!this.isValidSlot(slot))
-        {
-            return false;
-        }
+    return !this.isOccupied(slot);
+  }
 
-        let bit = 1n << BigInt(slot);
-
-        return (this.mask & bit) !== 0n;
+  findFirstFreeSlot() {
+    for (let i = 0; i < this.totalSlots; i++) {
+      if (this.isFree(i)) {
+        return i;
+      }
     }
 
-    isFree(slot)
-    {
-        if (!this.isValidSlot(slot))
-        {
-            return false;
-        }
+    return -1;
+  }
 
-        return !this.isOccupied(slot);
+  display() {
+    for (let i = 0; i < this.totalSlots; i++) {
+      console.log(
+        "Slot " + i + ": " + (this.isOccupied(i) ? "Occupied" : "Free"),
+      );
     }
-
-    findFirstFreeSlot()
-    {
-        for (let i = 0; i < this.totalSlots; i++)
-        {
-            if (this.isFree(i))
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
-    display()
-    {
-        for (let i = 0; i < this.totalSlots; i++)
-        {
-            console.log(
-                "Slot " + i + ": " +
-                (this.isOccupied(i) ? "Occupied" : "Free")
-            );
-        }
-    }
+  }
 }
 
 export default Bitmask;

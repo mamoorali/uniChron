@@ -1,13 +1,13 @@
 {
-    "name": "unichron-backend",
-    "version": "1.0.0",
-    "description": "Backend API for the UniChron timetable scheduling system.",
-    "type": "module",
-    "scripts": {
-        "start": "node src/server.js",
-        "dev": "node --watch src/server.js"
-    },
-    "dependencies": {
-        "express": "^5.1.0"
-    }
+  "name": "unichron-backend",
+  "version": "1.0.0",
+  "description": "Backend API for the UniChron timetable scheduling system.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
 }
